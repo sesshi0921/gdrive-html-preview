@@ -17,7 +17,9 @@ const DRIVE_PAGE = (title) => `<title>${title} - Google ドライブ</title><bod
 const FOLDER_PAGE = (name) => `<title>folder - Google ドライブ</title><body>
 <table><tr role="row" aria-selected="true" data-id="ROW1"><td></td><td>HTML${name}</td><td>11月27日</td></tr></table>
 <iframe src="/viewer/main?authuser=0" style="position:fixed;inset:0;width:100%;height:100%"></iframe></body>`;
-const SAMPLE = `<!doctype html><meta charset="utf-8"><h1 style="color:#c00">見出し</h1><p id="js">未実行</p>
+const VIEWER_PAGE =
+  '<meta charset="utf-8"><body><div role="button" style="position:fixed;top:14px;left:700px;width:136px;height:36px">アプリで開く</div></body>';
+const SAMPLE =`<!doctype html><meta charset="utf-8"><h1 style="color:#c00">見出し</h1><p id="js">未実行</p>
 <script>
   document.getElementById('js').textContent = 'JS実行OK';
   try { parent.document.title; document.getElementById('js').textContent += ' 隔離NG'; }
@@ -32,7 +34,11 @@ const downloads = [];
 await context.route('https://drive.google.com/**', (route) => {
   const { pathname, searchParams } = new URL(route.request().url());
   const name = searchParams.get('name') ?? 'test.html';
-  const body = pathname.startsWith('/drive/') ? FOLDER_PAGE(name) : DRIVE_PAGE(pathname.includes('/IMG/') ? 'photo.png' : name);
+  const pages = {
+    '/viewer/main': VIEWER_PAGE,
+    '/drive/folders/F1': FOLDER_PAGE(name),
+  };
+  const body = pages[pathname] ?? DRIVE_PAGE(pathname.includes('/IMG/') ? 'photo.png' : name);
   return route.fulfill({ contentType: 'text/html', body });
 });
 await context.route('https://drive.usercontent.google.com/**', (route) => {
@@ -66,6 +72,13 @@ await page.goto('https://drive.google.com/drive/folders/F1?name=sample.html');
 await page.waitForSelector(PREVIEW_FRAME);
 assert.equal(downloads.length, 1);
 assert.match(downloads[0], /[?&]id=ROW1&/);
+
+await page.waitForFunction(() => document.querySelector('div[style*="2147483646"]')?.style.top === '64px');
+const box = await page.evaluate(() => {
+  const { right, top, height } = document.querySelector('button').getBoundingClientRect();
+  return { right: Math.round(right), top: Math.round(top), height: Math.round(height) };
+});
+assert.deepEqual(box, { right: 692, top: 14, height: 36 });
 
 await page.evaluate(() => {
   document.querySelector('iframe[src*="/viewer/main"]').style.display = 'none';
