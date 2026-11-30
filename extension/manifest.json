@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Google Drive HTML Preview",
+  "version": "0.1.0",
+  "description": "Google Drive上でHTMLファイルを開いたとき、ソースコードではなくブラウザ表示のプレビューを出す。",
+  "host_permissions": [
+    "https://drive.google.com/*",
+    "https://drive.usercontent.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://drive.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "sandbox": {
+    "pages": ["sandbox.html"]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock allow-presentation; default-src * data: blob: 'unsafe-inline' 'unsafe-eval';"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["sandbox.html"],
+      "matches": ["https://drive.google.com/*"]
+    }
+  ]
+}

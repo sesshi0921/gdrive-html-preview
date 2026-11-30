@@ -1,0 +1,85 @@
+/**
+ * @file Driveのファイルビューアで開いたHTMLファイルを、全画面のプレビューに差し替える。
+ * DriveはSPAでURLもタイトルも再読込なしに変わるため、1秒ごとに現在のファイルを確認する。
+ */
+
+const FILE_ID = /\/file\/d\/([\w-]+)/;
+const HTML_TITLE = /\.html?(\s-\s|$)/i;
+const POLL_MS = 1000;
+const Z_PREVIEW = 2147483646;
+
+let mounted = null;
+
+/**
+ * 複数アカウント利用時のアカウント番号をURLから読む。
+ * @returns アカウント番号の文字列。URLに無ければ '0'
+ */
+function authUser() {
+  return (
+    new URLSearchParams(location.search).get('authuser') ??
+    /[/]u[/](\d+)[/]/.exec(location.pathname)?.[1] ??
+    '0'
+  );
+}
+
+/** プレビューとトグルボタンをDOMから外す。 */
+function unmount() {
+  mounted?.root.remove();
+  mounted?.button.remove();
+  mounted = null;
+}
+
+/**
+ * プレビューを重ねる。ボタンでDriveのソース表示と切り替えられる。
+ * @param id - DriveのファイルID
+ */
+function mount(id) {
+  const root = document.createElement('div');
+  root.style.cssText = `position:fixed;inset:0;z-index:${Z_PREVIEW};background:#fff`;
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'width:100%;height:100%;border:0';
+  frame.src = chrome.runtime.getURL('sandbox.html');
+  root.append(frame);
+
+  const button = document.createElement('button');
+  button.style.cssText =
+    `position:fixed;right:16px;bottom:16px;z-index:${Z_PREVIEW + 1};padding:6px 14px;` +
+    'border:1px solid #dadce0;border-radius:16px;background:#fff;color:#202124;font:13px sans-serif;cursor:pointer';
+  button.textContent = 'ソース表示';
+  button.addEventListener('click', () => {
+    root.hidden = !root.hidden;
+    button.textContent = root.hidden ? 'プレビュー表示' : 'ソース表示';
+  });
+
+  document.body.append(root, button);
+  mounted = { id, root, button };
+
+  const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+  chrome.runtime.sendMessage({ type: 'fetch-html', id, authuser: authUser() }).then(async (result) => {
+    await loaded;
+    if (mounted?.root !== root) {
+      return;
+    }
+    if (result.ok) {
+      frame.contentWindow.postMessage(result.html, '*');
+    } else {
+      root.hidden = true;
+      button.textContent = `プレビュー失敗 (HTTP ${result.status})`;
+    }
+  });
+}
+
+/** 現在のURLとタイトルを見て、HTMLファイルならプレビューを出し、そうでなければ外す。 */
+function sync() {
+  const id = FILE_ID.exec(location.pathname)?.[1];
+  const isHtml = id && HTML_TITLE.test(document.title);
+  if (!isHtml) {
+    unmount();
+  } else if (mounted?.id !== id) {
+    unmount();
+    mount(id);
+  }
+}
+
+setInterval(sync, POLL_MS);
+sync();

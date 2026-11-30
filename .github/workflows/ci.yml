@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check manifest and scripts
+        run: |
+          node -e "const m = require('./extension/manifest.json'); if (!/^\d+\.\d+\.\d+$/.test(m.version)) { console.error('invalid version: ' + m.version); process.exit(1); }"
+          for f in extension/*.js; do node --check "$f"; done
+
+  main-guard:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require develop as source branch
+        run: |
+          if [ "$GITHUB_HEAD_REF" != "develop" ]; then
+            echo "PRs to main must come from develop (got: $GITHUB_HEAD_REF)"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Require an unreleased version
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" >/dev/null; then
+            echo "tag v${version} already exists. Bump version in extension/manifest.json on develop."
+            exit 1
+          fi
