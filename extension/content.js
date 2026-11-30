@@ -5,6 +5,7 @@
 
 const FILE_ID = /\/file\/d\/([\w-]+)/;
 const HTML_TITLE = /\.html?(\s-\s|$)/i;
+const HTML_NAME = /\.html?$/i;
 const POLL_MS = 1000;
 const Z_PREVIEW = 2147483646;
 
@@ -69,11 +70,28 @@ function mount(id) {
   });
 }
 
-/** 現在のURLとタイトルを見て、HTMLファイルならプレビューを出し、そうでなければ外す。 */
+/**
+ * 開いているファイルがHTMLなら、そのDriveファイルIDを返す。
+ * 単独ページ(/file/d/<ID>/view)ではURLとタイトルで判定する。一覧の上に重なる表示ではURLがフォルダのままで
+ * タイトルもフォルダ名になり、ファイルIDも載らない。そのため、表示中の /viewer/main の iframe(閉じるとサイズ0になる)と、
+ * 選択行(tr[data-id])の名前列で判定する。
+ * @returns ファイルID。HTMLファイルを開いていなければ undefined
+ */
+function openHtmlId() {
+  const pageId = FILE_ID.exec(location.pathname)?.[1];
+  if (pageId) {
+    return HTML_TITLE.test(document.title) ? pageId : undefined;
+  }
+  const viewer = document.querySelector('iframe[src*="/viewer/main"]');
+  const row = document.querySelector('tr[role=row][aria-selected=true][data-id]');
+  const isHtml = [...(row?.cells ?? [])].some((cell) => HTML_NAME.test(cell.textContent.trim()));
+  return viewer?.offsetWidth && isHtml ? row.dataset.id : undefined;
+}
+
+/** 開いているファイルがHTMLならプレビューを出し、そうでなければ外す。 */
 function sync() {
-  const id = FILE_ID.exec(location.pathname)?.[1];
-  const isHtml = id && HTML_TITLE.test(document.title);
-  if (!isHtml) {
+  const id = openHtmlId();
+  if (!id) {
     unmount();
   } else if (mounted?.id !== id) {
     unmount();
