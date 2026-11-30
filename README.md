@@ -22,6 +22,7 @@ Google Drive で `.html` ファイルを開くと、ソースコードの代わ�
 | `extension/content.js` | Drive のページで HTML ファイルを検出し、プレビューを重ねる |
 | `extension/background.js` | ファイル本文を取得する service worker |
 | `extension/sandbox.html` / `sandbox.js` | 取得した HTML を描画する隔離ページ |
+| `icons/icon.svg` | アイコンの原本。`npm run build:icons` で `extension/icons/` に 16/32/48/128px の PNG を書き出す |
 | `.github/workflows/ci.yml` | PR の検査 |
 | `.github/workflows/release.yml` | `main` への反映でタグとリリースを作る |
 
