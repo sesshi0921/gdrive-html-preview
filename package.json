@@ -1,0 +1,11 @@
+{
+  "name": "gdrive-html-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1 node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

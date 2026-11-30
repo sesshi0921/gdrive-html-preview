@@ -38,3 +38,15 @@ Google Drive で `.html` ファイルを開くと、ソースコードの代わ�
 - 全 PR は `sesshi0921` の承認が必要。`develop` → `main` のマージができるのはリポジトリ管理者の `sesshi0921` のみ
 - `main` に反映されると、`extension/manifest.json` の `version` から `v<version>` のタグと GitHub Release(拡張機能の zip 付き)を自動で作る
 - リリースするには、`develop` で `manifest.json` の `version` を上げてから `main` への PR を出す。同じバージョンのタグが既にあると CI が失敗する
+
+## 開発
+
+動作確認の自動テストは、モックした Drive をかぶせた Chromium に拡張機能を読み込んで実行する。
+
+```bash
+npm install
+npx playwright-core install chromium
+npm run test:e2e
+```
+
+実行するとブラウザのウィンドウが開く。`e2e OK` と表示されれば成功。
