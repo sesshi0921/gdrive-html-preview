@@ -25,13 +25,13 @@ function decode(buffer, contentType) {
  * Driveのファイルを取得して本文を返す。
  * @param id - DriveのファイルID
  * @param authuser - 複数アカウント時のアカウント番号
- * @returns 成功時は {ok: true, html}、失敗時は {ok: false, status}
+ * @returns 成功時は {ok: true, html}、失敗時は {ok: false, reason}。reasonは画面に出す失敗理由
  */
 async function fetchHtml(id, authuser) {
   const query = new URLSearchParams({ id, export: 'download', authuser });
   const response = await fetch(`${DOWNLOAD_URL}?${query}`, { credentials: 'include' });
   if (!response.ok) {
-    return { ok: false, status: response.status };
+    return { ok: false, reason: `HTTP ${response.status}` };
   }
   const html = decode(await response.arrayBuffer(), response.headers.get('content-type') ?? '');
   return { ok: true, html };
@@ -41,6 +41,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type !== 'fetch-html') {
     return false;
   }
-  fetchHtml(message.id, message.authuser).then(sendResponse);
+  fetchHtml(message.id, message.authuser).then(sendResponse, async (error) => {
+    const granted = await chrome.permissions.contains({ origins: [`${new URL(DOWNLOAD_URL).origin}/*`] });
+    sendResponse({ ok: false, reason: `${error.message} (取得先の権限: ${granted ? 'あり' : 'なし'})` });
+  });
   return true;
 });

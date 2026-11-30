@@ -31,7 +31,8 @@ function unmount() {
 }
 
 /**
- * プレビューを重ねる。ボタンでDriveのソース表示と切り替えられる。
+ * プレビューを重ねる。本文の取得が終わるまでは重ねず、ボタンに状況を出す。
+ * 非表示のまま描画するとページ内スクリプトが幅0で初期化されるため、表示してから本文を渡す。
  * @param id - DriveのファイルID
  */
 function mount(id) {
@@ -46,11 +47,13 @@ function mount(id) {
   button.style.cssText =
     `position:fixed;right:16px;bottom:16px;z-index:${Z_PREVIEW + 1};padding:6px 14px;` +
     'border:1px solid #dadce0;border-radius:16px;background:#fff;color:#202124;font:13px sans-serif;cursor:pointer';
-  button.textContent = 'ソース表示';
+  button.textContent = 'プレビュー読込中…';
+  button.disabled = true;
   button.addEventListener('click', () => {
     root.hidden = !root.hidden;
     button.textContent = root.hidden ? 'プレビュー表示' : 'ソース表示';
   });
+  root.hidden = true;
 
   document.body.append(root, button);
   mounted = { id, root, button };
@@ -62,10 +65,12 @@ function mount(id) {
       return;
     }
     if (result.ok) {
+      root.hidden = false;
+      button.disabled = false;
+      button.textContent = 'ソース表示';
       frame.contentWindow.postMessage(result.html, '*');
     } else {
-      root.hidden = true;
-      button.textContent = `プレビュー失敗 (HTTP ${result.status})`;
+      button.textContent = `プレビュー失敗: ${result.reason}`;
     }
   });
 }

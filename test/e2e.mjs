@@ -36,6 +36,9 @@ await context.route('https://drive.google.com/**', (route) => {
   return route.fulfill({ contentType: 'text/html', body });
 });
 await context.route('https://drive.usercontent.google.com/**', (route) => {
+  if (route.request().url().includes('id=FAIL1')) {
+    return route.abort();
+  }
   downloads.push(route.request().url());
   return route.fulfill({ contentType: 'text/html; charset=utf-8', body: SAMPLE });
 });
@@ -73,6 +76,10 @@ assert.equal(await page.locator(PREVIEW_FRAME).count(), 0);
 await page.goto('https://drive.google.com/drive/folders/F1?name=photo.png');
 await page.waitForTimeout(2500);
 assert.equal(await page.locator(PREVIEW_FRAME).count(), 0);
+
+await page.goto('https://drive.google.com/file/d/FAIL1/view');
+await page.getByRole('button', { name: /プレビュー失敗: Failed to fetch \(取得先の権限: あり\)/ }).waitFor();
+assert.equal(await page.locator(PREVIEW_FRAME).isVisible(), false);
 
 await context.close();
 console.log('e2e OK');
